@@ -84,13 +84,37 @@ python Src/pipeline.py --config Src/config.yaml train_yolov8
 python Src/pipeline.py --config Src/config.yaml export_onnx
 ```
 
-7. 一键执行
+7. 复用同一YOLO数据集做不同训练任务
+
+`train_yolov8.data_yaml` 可以直接指向已有YOLO数据集，不需要重新复制图片或重新生成数据集。不同任务只改训练输出目录和训练参数即可：
+
+```yaml
+train_yolov8:
+  data_yaml: Dataset/task_1/yolo/data.yaml
+  model: yolov8n.pt
+  epochs: 50
+  imgsz: 640
+  batch: 16
+  device: auto
+  project_dir: Runs/task_1_exp_lr
+  name: train_task1_exp_lr
+```
+
+然后直接训练：
+
+```bash
+python Src/pipeline.py --config Src/config.yaml train_yolov8
+```
+
+只有需要重新抽帧、重新SAM2标注或重新生成YOLO数据集时，才运行前面的 `extract_frames` / `sam2_label` / `mask_to_yolo`。
+
+8. 一键执行
 
 ```bash
 python Src/pipeline.py --config Src/config.yaml run_all
 ```
 
-8. 摄像头运行模型
+9. 摄像头运行模型
 
 YOLO原生 `.pt`：
 

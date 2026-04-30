@@ -83,10 +83,12 @@ def cmd_train(cfg: dict[str, Any]) -> dict[str, Any]:
     from pipeline.train_yolov8 import train_yolov8
 
     root = Path(cfg["_root"])
-    data_yaml = root / cfg["mask_to_yolo"]["output_root"] / "data.yaml"
+    train_cfg = cfg["train_yolov8"]
+    data_yaml_cfg = train_cfg.get("data_yaml")
+    data_yaml = root / data_yaml_cfg if data_yaml_cfg else root / cfg["mask_to_yolo"]["output_root"] / "data.yaml"
     runs_dir = ensure_dir(root / cfg["train_yolov8"]["project_dir"])
     assert_paths_exist([data_yaml])
-    return train_yolov8(data_yaml, runs_dir, cfg["train_yolov8"])
+    return train_yolov8(data_yaml, runs_dir, train_cfg)
 
 
 def cmd_export(cfg: dict[str, Any]) -> dict[str, Any]:

@@ -78,10 +78,11 @@ mask_to_yolo:
   min_area_ratio: 0.0005
   val_ratio: 0.2
 train_yolov8:
+  data_yaml: Dataset/task_1/yolo/data.yaml
   model: yolov8n.pt
-  epochs: 50
+  epochs: 10
   imgsz: 640
-  batch: 48
+  batch: 32
   device: auto
   project_dir: Runs/task_1
   name: train_task1
