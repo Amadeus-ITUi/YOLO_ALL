@@ -1,0 +1,7 @@
+opencv-python
+numpy<2
+PyYAML
+ultralytics
+onnx
+onnxruntime
+# 使用真实SAM2时请安装官方仓库依赖

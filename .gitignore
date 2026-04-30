@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments and local IDE state
+.venv/
+.vscode/
+
+# Model artifacts
+*.pt
+*.onnx
+*.engine
+*.tflite
+
+# Data, generated outputs, and third-party source trees.
+# Keep only .gitkeep files so the project layout remains visible.
+Asset/**
+!Asset/
+!Asset/**/
+!Asset/**/.gitkeep
+
+Dataset/**
+!Dataset/
+!Dataset/**/
+!Dataset/**/.gitkeep
+
+Runs/**
+!Runs/
+!Runs/**/
+!Runs/**/.gitkeep
+
+ThirdParty/**
+!ThirdParty/
+!ThirdParty/.gitkeep

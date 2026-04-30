@@ -1,0 +1,93 @@
+classes:
+- food
+- tool
+- medicine
+- instrument
+videos:
+- video_id: food
+  video_file: Asset/task_1/food.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 35
+    class_id: 0
+    kind: box
+    frame_index: 0
+    box:
+    - 850
+    - 252
+    - 1102
+    - 533
+- video_id: tool
+  video_file: Asset/task_1/tool.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 36
+    class_id: 1
+    kind: box
+    frame_index: 0
+    box:
+    - 739
+    - 262
+    - 1018
+    - 561
+- video_id: medicine
+  video_file: Asset/task_1/medicine.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 37
+    class_id: 2
+    kind: box
+    frame_index: 0
+    box:
+    - 740
+    - 350
+    - 936
+    - 569
+- video_id: instrument
+  video_file: Asset/task_1/instrument.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 38
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 564
+    - 130
+    - 1271
+    - 896
+extract_frames:
+  output_root: Dataset/task_1/raw_frames
+  fps: 4
+  resize_width: null
+  resize_height: null
+sam2_label:
+  output_root: Dataset/task_1/annotations_sam2
+  drift_reset_interval: 60
+  sam2:
+    impl: sam2
+    model_cfg: configs/sam2.1/sam2.1_hiera_s.yaml
+    checkpoint: /home/angela/YOLO_ALL/ThirdParty/sam2/checkpoints/sam2.1_hiera_small.pt
+    device: auto
+mask_to_yolo:
+  output_root: Dataset/task_1/yolo
+  min_area_ratio: 0.0005
+  val_ratio: 0.2
+train_yolov8:
+  model: yolov8n.pt
+  epochs: 50
+  imgsz: 640
+  batch: 48
+  device: auto
+  project_dir: Runs/task_1
+  name: train_task1
+export_onnx:
+  weight_path: Runs/task_1/train_task1/weights/best.pt
+  imgsz: 640
+  opset: 12
+  dynamic: true
+  simplify: true
