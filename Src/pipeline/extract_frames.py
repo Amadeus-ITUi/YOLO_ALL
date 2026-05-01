@@ -16,7 +16,19 @@ def extract_video_frames(
     resize_height: int | None,
     start_sec: float,
     end_sec: float | None,
+    skip_existing: bool = True,
 ) -> dict:
+    existing_images = sorted(out_dir.glob("*.jpg")) if out_dir.exists() else []
+    if skip_existing and existing_images:
+        return {
+            "video": str(video_path),
+            "written_frames": 0,
+            "out_dir": str(out_dir),
+            "skipped": True,
+            "skip_reason": "raw frames already exist",
+            "existing_frames": len(existing_images),
+        }
+
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         raise RuntimeError(f"无法打开视频: {video_path}")
@@ -61,4 +73,5 @@ def extract_video_frames(
         "requested_fps": fps,
         "written_frames": out_count,
         "out_dir": str(out_dir),
+        "skipped": False,
     }

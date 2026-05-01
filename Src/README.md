@@ -13,6 +13,8 @@ python3 -m pip install -r Src/requirements.txt
 ```
 
 2. 修改 `Src/config.yaml`
+- `task.id` 是当前任务名；视频素材放在 `Asset/<task.id>/`
+- 新视频放进 `Asset/<task.id>/` 后，运行 pipeline 会自动补到 `videos`
 - 推荐先用交互界面生成 `videos[*].prompts`
 - 若启用SAM2：设置 `sam2_label.sam2.impl: sam2` 并填写 `model_cfg/checkpoint`
 - CPU机器建议：`train_yolov8.device: cpu`；迁移到GPU机器可改为 `auto` 或 `0`
@@ -72,7 +74,7 @@ python3 Src/pipeline.py --config Src/config.yaml clear_yolo_labels --class-name 
 python3 Src/pipeline.py --config Src/config.yaml clear_yolo_labels --class-id 0
 ```
 
-备份目录：`Runs/task_1/yolo_label_backups/`
+备份目录：`Runs/<task.id>/yolo_label_backups/`
 
 6. 分阶段执行
 
@@ -84,19 +86,39 @@ python Src/pipeline.py --config Src/config.yaml train_yolov8
 python Src/pipeline.py --config Src/config.yaml export_onnx
 ```
 
-7. 复用同一YOLO数据集做不同训练任务
+7. 新增视频到当前 task
 
-`train_yolov8.data_yaml` 可以直接指向已有YOLO数据集，不需要重新复制图片或重新生成数据集。不同任务只改训练输出目录和训练参数即可：
+新增数据默认加入当前 `task.id`：
+
+1. 把新视频放到 `Asset/<task.id>/new_video.mp4`
+2. 运行任意 pipeline 命令，系统会自动扫描并补到 `videos`
+3. 用 `prompt_gui` 给新视频添加提示框
+4. 运行 `run_all` 或分阶段运行
+
+自动生成规则：`video_id` 默认使用视频文件名去掉后缀，例如 `new_video.mp4` 会生成 `video_id: new_video`、`video_file: new_video.mp4`、`prompts: []`。
+
+`extract_frames.skip_existing: true` 和 `sam2_label.skip_existing: true` 会跳过已经完成的旧视频，只处理新增 video_id。`mask_to_yolo` 会从所有 SAM2 标注重建当前 task 的 YOLO 数据集，图片默认使用 hardlink，减少重复占用。
+
+如果某个旧视频需要重抽帧或重标，删除它对应的输出目录后重跑：
+
+```bash
+rm -rf Dataset/<task.id>/raw_frames/<video_id>
+rm -rf Dataset/<task.id>/annotations_sam2/<video_id>
+```
+
+8. 同一 task 下做不同训练实验
+
+训练默认使用当前 task 的 `Dataset/<task.id>/yolo/data.yaml`。同一 task 下想试不同训练参数，只改 `train_yolov8.name` 和训练参数即可：
 
 ```yaml
 train_yolov8:
-  data_yaml: Dataset/task_1/yolo/data.yaml
+  train_mode: fresh
   model: yolov8n.pt
   epochs: 50
   imgsz: 640
   batch: 16
+  workers: 2
   device: auto
-  project_dir: Runs/task_1_exp_lr
   name: train_task1_exp_lr
 ```
 
@@ -106,20 +128,45 @@ train_yolov8:
 python Src/pipeline.py --config Src/config.yaml train_yolov8
 ```
 
+继续训练有三种模式：
+- `fresh`：从 `model` 开新训练。
+- `finetune`：`model` 指向已有 `best.pt`，开一个新的训练实验。
+- `resume`：从当前 task 的 `Runs/<task.id>/<name>/weights/last.pt` 恢复同一次训练。
+
+训练中断后继续同一次训练：
+
+```yaml
+train_yolov8:
+  train_mode: resume
+  name: train_task1
+  workers: 2
+```
+
+如果训练偶发卡在验证阶段，优先把 `workers` 降到 `2` 或 `0` 后再 `resume`。`0` 最稳，但读取数据会慢一些。
+
+新增视频并重新生成 YOLO 数据集后，从旧模型继续微调：
+
+```yaml
+train_yolov8:
+  train_mode: finetune
+  model: Runs/task_1/train_task1/weights/best.pt
+  name: train_task1_finetune_v2
+```
+
 只有需要重新抽帧、重新SAM2标注或重新生成YOLO数据集时，才运行前面的 `extract_frames` / `sam2_label` / `mask_to_yolo`。
 
-8. 一键执行
+9. 一键执行
 
 ```bash
 python Src/pipeline.py --config Src/config.yaml run_all
 ```
 
-9. 摄像头运行模型
+10. 摄像头运行模型
 
 YOLO原生 `.pt`：
 
 ```bash
-python3 Src/camera_infer.py --model Runs/task_1/train_task1/weights/best.pt --mode yolo
+python3 Src/camera_infer.py --model Runs/task_2/train_task2/weights/best.pt --mode yolo
 ```
 
 ONNX：
@@ -138,16 +185,17 @@ python3 Src/camera_infer.py --model Runs/task_1/train_task1/weights/best.pt --de
 也可以直接修改 `Src/camera_infer.py` 顶部的 `DEFAULT_CONFIG` 作为默认值。
 
 ## 输出
-- 抽帧：`Dataset/task_1/raw_frames/<video_id>/`
-- SAM2标注：`Dataset/task_1/annotations_sam2/<video_id>/`
-- YOLO数据集：`Dataset/task_1/yolo/`
-- 训练输出：`Runs/task_1/train_*`
-- 管线报告：`Runs/task_1/pipeline_report.json`
+- 原始视频：`Asset/<task.id>/`
+- 抽帧：`Dataset/<task.id>/raw_frames/<video_id>/`
+- SAM2标注：`Dataset/<task.id>/annotations_sam2/<video_id>/`
+- YOLO数据集：`Dataset/<task.id>/yolo/`
+- 训练输出：`Runs/<task.id>/<train_name>/`
+- 管线报告：`Runs/<task.id>/pipeline_report.json`
 
 ## 目录约定
-- `Asset/task_1/`：放原始视频素材。
-- `Dataset/task_1/`：放抽帧、SAM2标注、YOLO数据集。
-- `Runs/task_1/`：放训练结果、导出模型、报告、label备份。
+- `Asset/<task.id>/`：放原始视频素材。
+- `Dataset/<task.id>/`：放抽帧、SAM2标注、YOLO数据集。
+- `Runs/<task.id>/`：放训练结果、导出模型、报告、label备份。
 - `ThirdParty/`：放SAM2等第三方源码或模型依赖。
 
 这些目录会保留 `.gitkeep` 占位文件，但目录内的真实素材、数据集、训练结果、模型权重不会提交到git。

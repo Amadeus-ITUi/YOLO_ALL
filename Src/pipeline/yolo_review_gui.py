@@ -6,6 +6,7 @@ from typing import Any
 
 import cv2
 
+from .task_paths import task_paths_from_config
 from .utils import load_yaml
 
 
@@ -30,11 +31,12 @@ class YoloReviewGUI:
         self.config_path = config_path
         self.cfg = load_yaml(config_path)
         self.root = config_path.parent.parent
+        self.paths = task_paths_from_config({**self.cfg, "_root": self.root})
         self.classes: list[str] = list(self.cfg.get("classes", []))
         if not self.classes:
             raise RuntimeError("config.yaml 缺少 classes")
 
-        self.yolo_root = self.root / self.cfg["mask_to_yolo"]["output_root"]
+        self.yolo_root = self.paths.yolo_root
         self.items = self._load_items()
         if not self.items:
             raise RuntimeError(f"未发现YOLO数据集图片: {self.yolo_root}")

@@ -5,28 +5,73 @@ from pathlib import Path
 from typing import Any
 
 from pipeline.checks import assert_paths_exist
-from pipeline.utils import dump_json, ensure_dir, load_yaml
+from pipeline.task_paths import (
+    list_task_video_files,
+    resolve_repo_path,
+    resolve_task_video_path,
+    task_paths_from_config,
+    video_id_from_file,
+)
+from pipeline.utils import dump_json, dump_yaml, ensure_dir, load_yaml
+
+
+def sync_task_videos(cfg: dict[str, Any], config_path: Path) -> dict[str, Any]:
+    paths = task_paths_from_config(cfg)
+    existing_videos = list(cfg.get("videos", []))
+    existing_files = {str(v.get("video_file", "")) for v in existing_videos}
+    existing_ids = {str(v.get("video_id", "")) for v in existing_videos}
+
+    added = []
+    for video_path in list_task_video_files(paths):
+        if video_path.name in existing_files:
+            continue
+
+        base_id = video_id_from_file(video_path)
+        video_id = base_id
+        suffix = 2
+        while video_id in existing_ids:
+            video_id = f"{base_id}_{suffix}"
+            suffix += 1
+
+        existing_videos.append(
+            {
+                "video_id": video_id,
+                "video_file": video_path.name,
+                "start_sec": 0,
+                "end_sec": None,
+                "prompts": [],
+            }
+        )
+        existing_files.add(video_path.name)
+        existing_ids.add(video_id)
+        added.append(video_id)
+
+    if added:
+        cfg["videos"] = existing_videos
+        dump_yaml(config_path, {k: v for k, v in cfg.items() if k != "_root"})
+        print(f"[sync_task_videos] added: {', '.join(added)}")
+    return cfg
 
 
 def load_config(config_path: Path) -> dict[str, Any]:
     cfg = load_yaml(config_path)
     root = config_path.parent.parent
     cfg["_root"] = root
-    return cfg
+    return sync_task_videos(cfg, config_path)
 
 
 def cmd_extract_frames(cfg: dict[str, Any]) -> dict[str, Any]:
     from pipeline.extract_frames import extract_video_frames
 
-    root = Path(cfg["_root"])
+    paths = task_paths_from_config(cfg)
     extract_cfg = cfg["extract_frames"]
     videos = cfg["videos"]
 
-    raw_root = ensure_dir(root / extract_cfg["output_root"])
+    raw_root = ensure_dir(paths.raw_frames_root)
     summary = {}
     for v in videos:
         video_id = v["video_id"]
-        video_file = root / v["video_file"]
+        video_file = resolve_task_video_path(paths, v["video_file"])
         out_dir = raw_root / video_id
         info = extract_video_frames(
             video_path=video_file,
@@ -36,6 +81,7 @@ def cmd_extract_frames(cfg: dict[str, Any]) -> dict[str, Any]:
             resize_height=extract_cfg.get("resize_height"),
             start_sec=float(v.get("start_sec", 0.0)),
             end_sec=v.get("end_sec"),
+            skip_existing=bool(extract_cfg.get("skip_existing", True)),
         )
         summary[video_id] = info
     return summary
@@ -44,9 +90,9 @@ def cmd_extract_frames(cfg: dict[str, Any]) -> dict[str, Any]:
 def cmd_sam2_label(cfg: dict[str, Any]) -> dict[str, Any]:
     from pipeline.sam2_label import run_sam2_labeling
 
-    root = Path(cfg["_root"])
-    raw_frames_root = root / cfg["extract_frames"]["output_root"]
-    ann_root = root / cfg["sam2_label"]["output_root"]
+    paths = task_paths_from_config(cfg)
+    raw_frames_root = paths.raw_frames_root
+    ann_root = paths.sam2_root
     class_names = cfg["classes"]
 
     assert_paths_exist([raw_frames_root])
@@ -57,16 +103,18 @@ def cmd_sam2_label(cfg: dict[str, Any]) -> dict[str, Any]:
         videos_cfg=cfg["videos"],
         sam2_cfg=cfg["sam2_label"]["sam2"],
         drift_reset_interval=int(cfg["sam2_label"].get("drift_reset_interval", 0)),
+        skip_existing=bool(cfg["sam2_label"].get("skip_existing", True)),
     )
 
 
 def cmd_mask_to_yolo(cfg: dict[str, Any]) -> dict[str, Any]:
     from pipeline.mask_to_yolo import build_yolo_dataset
 
-    root = Path(cfg["_root"])
-    raw_frames_root = root / cfg["extract_frames"]["output_root"]
-    ann_root = root / cfg["sam2_label"]["output_root"]
-    yolo_root = root / cfg["mask_to_yolo"]["output_root"]
+    paths = task_paths_from_config(cfg)
+    raw_frames_root = paths.raw_frames_root
+    ann_root = paths.sam2_root
+    yolo_root = paths.yolo_root
+    yolo_cfg = cfg["mask_to_yolo"]
 
     assert_paths_exist([raw_frames_root, ann_root])
     return build_yolo_dataset(
@@ -74,19 +122,21 @@ def cmd_mask_to_yolo(cfg: dict[str, Any]) -> dict[str, Any]:
         ann_root=ann_root,
         yolo_root=yolo_root,
         class_names=cfg["classes"],
-        min_area_ratio=float(cfg["mask_to_yolo"].get("min_area_ratio", 0.0005)),
-        val_ratio=float(cfg["mask_to_yolo"].get("val_ratio", 0.2)),
+        video_ids=[str(v["video_id"]) for v in cfg["videos"]],
+        min_area_ratio=float(yolo_cfg.get("min_area_ratio", 0.0005)),
+        val_ratio=float(yolo_cfg.get("val_ratio", 0.2)),
+        image_mode=str(yolo_cfg.get("image_mode", "hardlink")),
     )
 
 
 def cmd_train(cfg: dict[str, Any]) -> dict[str, Any]:
     from pipeline.train_yolov8 import train_yolov8
 
-    root = Path(cfg["_root"])
+    paths = task_paths_from_config(cfg)
     train_cfg = cfg["train_yolov8"]
     data_yaml_cfg = train_cfg.get("data_yaml")
-    data_yaml = root / data_yaml_cfg if data_yaml_cfg else root / cfg["mask_to_yolo"]["output_root"] / "data.yaml"
-    runs_dir = ensure_dir(root / cfg["train_yolov8"]["project_dir"])
+    data_yaml = resolve_repo_path(paths, data_yaml_cfg) if data_yaml_cfg else paths.yolo_root / "data.yaml"
+    runs_dir = ensure_dir(paths.runs_root)
     assert_paths_exist([data_yaml])
     return train_yolov8(data_yaml, runs_dir, train_cfg)
 
@@ -94,10 +144,13 @@ def cmd_train(cfg: dict[str, Any]) -> dict[str, Any]:
 def cmd_export(cfg: dict[str, Any]) -> dict[str, Any]:
     from pipeline.export_onnx import export_to_onnx
 
-    root = Path(cfg["_root"])
-    weight = root / cfg["export_onnx"]["weight_path"]
+    paths = task_paths_from_config(cfg)
+    export_cfg = cfg["export_onnx"]
+    weight_cfg = export_cfg.get("weight_path")
+    train_name = export_cfg.get("train_name", cfg.get("train_yolov8", {}).get("name", f"train_{paths.task_id}"))
+    weight = resolve_repo_path(paths, weight_cfg) if weight_cfg else paths.runs_root / train_name / "weights" / "best.pt"
     assert_paths_exist([weight])
-    return export_to_onnx(weight, cfg["export_onnx"])
+    return export_to_onnx(weight, export_cfg)
 
 
 def cmd_prompt_gui(cfg: dict[str, Any], cfg_path: Path) -> dict[str, Any]:
@@ -117,9 +170,7 @@ def cmd_yolo_review_gui(cfg: dict[str, Any], cfg_path: Path) -> dict[str, Any]:
 def cmd_clear_yolo_labels(cfg: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
     from pipeline.yolo_label_tools import ClearYoloLabelsOptions, clear_yolo_labels
 
-    root = Path(cfg["_root"])
-    yolo_root = root / cfg["mask_to_yolo"]["output_root"]
-    backup_root = root / "Runs" / "task_1" / "yolo_label_backups"
+    paths = task_paths_from_config(cfg)
     options = ClearYoloLabelsOptions(
         all_labels=bool(args.all),
         class_id=args.class_id,
@@ -128,10 +179,10 @@ def cmd_clear_yolo_labels(cfg: dict[str, Any], args: argparse.Namespace) -> dict
         backup=not bool(args.no_backup),
     )
     return clear_yolo_labels(
-        yolo_root=yolo_root,
+        yolo_root=paths.yolo_root,
         class_names=cfg["classes"],
         options=options,
-        backup_root=backup_root,
+        backup_root=paths.label_backup_root,
     )
 
 
@@ -188,8 +239,8 @@ def main() -> None:
         out = handlers[args.cmd](cfg)
         outputs[args.cmd] = out
 
-    report_dir = ensure_dir(Path(cfg["_root"]) / "Runs" / "task_1")
-    report_file = report_dir / "pipeline_report.json"
+    report_file = task_paths_from_config(cfg).report_file
+    ensure_dir(report_file.parent)
     dump_json(report_file, outputs)
     print(f"report: {report_file}")
 

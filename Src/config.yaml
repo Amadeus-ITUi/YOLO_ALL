@@ -1,93 +1,263 @@
+task:
+  id: task_2
 classes:
 - food
 - tool
 - medicine
 - instrument
 videos:
-- video_id: food
-  video_file: Asset/task_1/food.mp4
+- video_id: food_1
+  video_file: food_1.mp4
   start_sec: 0
   end_sec: null
   prompts:
-  - instance_id: 35
+  - instance_id: 1
     class_id: 0
     kind: box
     frame_index: 0
     box:
     - 850
-    - 252
-    - 1102
-    - 533
-- video_id: tool
-  video_file: Asset/task_1/tool.mp4
+    - 257
+    - 1103
+    - 536
+- video_id: tool_1
+  video_file: tool_1.mp4
   start_sec: 0
   end_sec: null
   prompts:
-  - instance_id: 36
+  - instance_id: 2
     class_id: 1
     kind: box
     frame_index: 0
     box:
-    - 739
-    - 262
-    - 1018
-    - 561
-- video_id: medicine
-  video_file: Asset/task_1/medicine.mp4
+    - 742
+    - 259
+    - 1014
+    - 559
+- video_id: medicine_1
+  video_file: medicine_1.mp4
   start_sec: 0
   end_sec: null
   prompts:
-  - instance_id: 37
+  - instance_id: 4
     class_id: 2
     kind: box
     frame_index: 0
     box:
-    - 740
-    - 350
-    - 936
-    - 569
-- video_id: instrument
-  video_file: Asset/task_1/instrument.mp4
+    - 739
+    - 345
+    - 934
+    - 572
+- video_id: instrument_1
+  video_file: instrument_1.mp4
   start_sec: 0
   end_sec: null
   prompts:
-  - instance_id: 38
+  - instance_id: 5
     class_id: 3
     kind: box
     frame_index: 0
     box:
-    - 564
-    - 130
-    - 1271
-    - 896
+    - 567
+    - 132
+    - 1263
+    - 895
+- video_id: instrument_2
+  video_file: instrument_2.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 7
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 679
+    - 167
+    - 1222
+    - 785
+- video_id: mix_1
+  video_file: mix_1.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 8
+    class_id: 0
+    kind: box
+    frame_index: 0
+    box:
+    - 370
+    - 138
+    - 602
+    - 372
+  - instance_id: 9
+    class_id: 0
+    kind: box
+    frame_index: 0
+    box:
+    - 982
+    - 477
+    - 1251
+    - 796
+  - instance_id: 10
+    class_id: 1
+    kind: box
+    frame_index: 0
+    box:
+    - 663
+    - 158
+    - 862
+    - 391
+  - instance_id: 13
+    class_id: 1
+    kind: box
+    frame_index: 0
+    box:
+    - 602
+    - 471
+    - 849
+    - 796
+  - instance_id: 15
+    class_id: 2
+    kind: box
+    frame_index: 0
+    box:
+    - 174
+    - 490
+    - 502
+    - 817
+  - instance_id: 16
+    class_id: 2
+    kind: box
+    frame_index: 0
+    box:
+    - 1277
+    - 171
+    - 1503
+    - 407
+  - instance_id: 18
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 973
+    - 158
+    - 1151
+    - 390
+  - instance_id: 20
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 1374
+    - 479
+    - 1715
+    - 816
+- video_id: mix_2
+  video_file: mix_2.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 21
+    class_id: 0
+    kind: box
+    frame_index: 0
+    box:
+    - 662
+    - 387
+    - 808
+    - 560
+  - instance_id: 22
+    class_id: 0
+    kind: box
+    frame_index: 0
+    box:
+    - 1217
+    - 554
+    - 1446
+    - 785
+  - instance_id: 23
+    class_id: 1
+    kind: box
+    frame_index: 0
+    box:
+    - 873
+    - 384
+    - 1025
+    - 555
+  - instance_id: 24
+    class_id: 1
+    kind: box
+    frame_index: 0
+    box:
+    - 964
+    - 567
+    - 1162
+    - 798
+  - instance_id: 25
+    class_id: 2
+    kind: box
+    frame_index: 0
+    box:
+    - 1060
+    - 365
+    - 1225
+    - 535
+  - instance_id: 27
+    class_id: 2
+    kind: box
+    frame_index: 0
+    box:
+    - 311
+    - 588
+    - 533
+    - 833
+  - instance_id: 28
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 395
+    - 389
+    - 568
+    - 567
+  - instance_id: 29
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 666
+    - 579
+    - 862
+    - 817
 extract_frames:
-  output_root: Dataset/task_1/raw_frames
   fps: 4
   resize_width: null
   resize_height: null
+  skip_existing: true
 sam2_label:
-  output_root: Dataset/task_1/annotations_sam2
   drift_reset_interval: 60
+  skip_existing: true
   sam2:
     impl: sam2
     model_cfg: configs/sam2.1/sam2.1_hiera_s.yaml
     checkpoint: /home/angela/YOLO_ALL/ThirdParty/sam2/checkpoints/sam2.1_hiera_small.pt
     device: auto
 mask_to_yolo:
-  output_root: Dataset/task_1/yolo
   min_area_ratio: 0.0005
   val_ratio: 0.2
+  image_mode: hardlink
 train_yolov8:
-  data_yaml: Dataset/task_1/yolo/data.yaml
+  train_mode: resume
   model: yolov8n.pt
-  epochs: 10
+  epochs: 20
   imgsz: 640
   batch: 32
+  workers: 2
   device: auto
-  project_dir: Runs/task_1
-  name: train_task1
+  name: train_task2
 export_onnx:
-  weight_path: Runs/task_1/train_task1/weights/best.pt
+  train_name: train_task2
   imgsz: 640
   opset: 12
   dynamic: true

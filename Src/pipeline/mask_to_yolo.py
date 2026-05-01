@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import os
 import shutil
 from collections import defaultdict
 from pathlib import Path
@@ -24,8 +25,10 @@ def build_yolo_dataset(
     ann_root: Path,
     yolo_root: Path,
     class_names: list[str],
+    video_ids: list[str],
     min_area_ratio: float,
     val_ratio: float,
+    image_mode: str = "hardlink",
 ) -> dict[str, Any]:
     if yolo_root.exists():
         shutil.rmtree(yolo_root)
@@ -40,16 +43,21 @@ def build_yolo_dataset(
         "empty_images": 0,
         "small_box_filtered": 0,
         "oob_clipped": 0,
+        "image_mode": image_mode,
+        "hardlink_fallback_copies": 0,
+        "video_ids": video_ids,
+        "missing_annotations": [],
         "class_counts": defaultdict(int),
     }
 
-    for video_dir in sorted([p for p in ann_root.iterdir() if p.is_dir()]):
+    for video_id in video_ids:
+        video_dir = ann_root / video_id
         meta_path = video_dir / "annotations.json"
         if not meta_path.exists():
+            report["missing_annotations"].append(video_id)
             continue
 
         meta = load_json(meta_path)
-        video_id = meta["video_id"]
         frame_files = list_images_sorted(raw_frames_root / video_id)
 
         per_frame = defaultdict(list)
@@ -93,7 +101,19 @@ def build_yolo_dataset(
             out_img = (img_train if target_split == "train" else img_val) / f"{video_id}_{fi:06d}.jpg"
             out_lbl = (lbl_train if target_split == "train" else lbl_val) / f"{video_id}_{fi:06d}.txt"
 
-            shutil.copy2(frame_path, out_img)
+            if image_mode == "copy":
+                shutil.copy2(frame_path, out_img)
+            elif image_mode == "symlink":
+                out_img.symlink_to(frame_path.resolve())
+            elif image_mode == "hardlink":
+                try:
+                    os.link(frame_path, out_img)
+                except OSError:
+                    shutil.copy2(frame_path, out_img)
+                    report["hardlink_fallback_copies"] += 1
+            else:
+                raise RuntimeError(f"未知 image_mode: {image_mode}，可选 copy/hardlink/symlink")
+
             with out_lbl.open("w", encoding="utf-8") as f:
                 if ann_lines:
                     f.write("\n".join(ann_lines) + "\n")

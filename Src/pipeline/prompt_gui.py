@@ -6,6 +6,7 @@ from typing import Any
 
 import cv2
 
+from .task_paths import resolve_task_video_path, task_paths_from_config
 from .utils import dump_yaml, load_yaml
 
 
@@ -25,6 +26,7 @@ class PromptGUI:
         self.config_path = config_path
         self.cfg = load_yaml(config_path)
         self.root = config_path.parent.parent
+        self.paths = task_paths_from_config({**self.cfg, "_root": self.root})
 
         self.classes: list[str] = list(self.cfg.get("classes", []))
         if not self.classes:
@@ -82,7 +84,7 @@ class PromptGUI:
             self.cap = None
 
         v = self.videos[self.current_video_idx]
-        video_path = self.root / v["video_file"]
+        video_path = resolve_task_video_path(self.paths, v["video_file"])
         self.cap = cv2.VideoCapture(str(video_path))
         if not self.cap.isOpened():
             raise RuntimeError(f"无法打开视频: {video_path}")

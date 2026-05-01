@@ -152,6 +152,7 @@ def run_sam2_labeling(
     videos_cfg: list[dict[str, Any]],
     sam2_cfg: dict[str, Any],
     drift_reset_interval: int,
+    skip_existing: bool = True,
 ) -> dict[str, Any]:
     ensure_dir(out_root)
     summary: dict[str, Any] = {}
@@ -161,6 +162,19 @@ def run_sam2_labeling(
         prompts = [Prompt(**p) for p in v.get("prompts", [])]
         frame_dir = frames_root / video_id
         video_out = ensure_dir(out_root / video_id)
+        meta_path = video_out / "annotations.json"
+
+        if skip_existing and meta_path.exists():
+            frame_files = list_images_sorted(frame_dir)
+            summary[video_id] = {
+                "total_frames": len(frame_files),
+                "instances": [],
+                "labels_written": 0,
+                "skipped": True,
+                "skip_reason": "SAM2 annotations already exist",
+                "annotation_file": str(meta_path),
+            }
+            continue
 
         adapter = SAM2VideoAdapter(sam2_cfg)
         masks_by_frame = adapter.run_video(frame_dir, prompts, drift_reset_interval)
@@ -196,11 +210,12 @@ def run_sam2_labeling(
             "total_frames": len(frame_files),
             "records": records,
         }
-        dump_json(video_out / "annotations.json", meta)
+        dump_json(meta_path, meta)
         summary[video_id] = {
             "total_frames": len(frame_files),
             "instances": sorted(list({r["instance_id"] for r in records})),
             "labels_written": len(records),
+            "skipped": False,
         }
 
     return summary
