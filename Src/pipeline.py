@@ -5,18 +5,18 @@ from pathlib import Path
 from typing import Any
 
 from pipeline.checks import assert_paths_exist
+from pipeline.config_manager import init_task_files, load_task_bundle
 from pipeline.task_paths import (
     list_task_video_files,
     resolve_repo_path,
     resolve_task_video_path,
-    task_paths_from_config,
     video_id_from_file,
 )
-from pipeline.utils import dump_json, dump_yaml, ensure_dir, load_yaml
+from pipeline.utils import dump_json, dump_yaml, ensure_dir
 
 
-def sync_task_videos(cfg: dict[str, Any], config_path: Path) -> dict[str, Any]:
-    paths = task_paths_from_config(cfg)
+def sync_task_videos(cfg: dict[str, Any], state_cfg: dict[str, Any], state_path: Path) -> dict[str, Any]:
+    paths = cfg["_task_paths"]
     raw_existing_videos = list(cfg.get("videos", []))
     existing_videos = []
     removed = []
@@ -26,8 +26,8 @@ def sync_task_videos(cfg: dict[str, Any], config_path: Path) -> dict[str, Any]:
         video_path = resolve_task_video_path(paths, video_file)
         path_obj = Path(video_file)
 
-        # Bare filenames are treated as files under the current task's Asset/<task.id>/.
-        # If they no longer exist after switching task.id, drop the stale entry automatically.
+        # Bare filenames are treated as files under the current task's Asset/<task>.
+        # If they no longer exist after switching task, drop the stale entry automatically.
         if not video_path.exists() and not path_obj.is_absolute() and len(path_obj.parts) == 1:
             removed.append(str(video_cfg.get("video_id", video_file)))
             continue
@@ -64,24 +64,19 @@ def sync_task_videos(cfg: dict[str, Any], config_path: Path) -> dict[str, Any]:
 
     if added or removed:
         cfg["videos"] = existing_videos
-        dump_yaml(config_path, {k: v for k, v in cfg.items() if k != "_root"})
+        state_out = dict(state_cfg)
+        state_out["videos"] = existing_videos
+        dump_yaml(state_path, state_out)
         if removed:
             print(f"[sync_task_videos] removed stale: {', '.join(removed)}")
         print(f"[sync_task_videos] added: {', '.join(added)}")
     return cfg
 
 
-def load_config(config_path: Path) -> dict[str, Any]:
-    cfg = load_yaml(config_path)
-    root = config_path.parent.parent
-    cfg["_root"] = root
-    return sync_task_videos(cfg, config_path)
-
-
 def cmd_extract_frames(cfg: dict[str, Any]) -> dict[str, Any]:
     from pipeline.extract_frames import extract_video_frames
 
-    paths = task_paths_from_config(cfg)
+    paths = cfg["_task_paths"]
     extract_cfg = cfg["extract_frames"]
     videos = cfg["videos"]
 
@@ -108,7 +103,7 @@ def cmd_extract_frames(cfg: dict[str, Any]) -> dict[str, Any]:
 def cmd_sam2_label(cfg: dict[str, Any]) -> dict[str, Any]:
     from pipeline.sam2_label import run_sam2_labeling
 
-    paths = task_paths_from_config(cfg)
+    paths = cfg["_task_paths"]
     raw_frames_root = paths.raw_frames_root
     ann_root = paths.sam2_root
     class_names = cfg["classes"]
@@ -128,7 +123,7 @@ def cmd_sam2_label(cfg: dict[str, Any]) -> dict[str, Any]:
 def cmd_mask_to_yolo(cfg: dict[str, Any]) -> dict[str, Any]:
     from pipeline.mask_to_yolo import build_yolo_dataset
 
-    paths = task_paths_from_config(cfg)
+    paths = cfg["_task_paths"]
     raw_frames_root = paths.raw_frames_root
     ann_root = paths.sam2_root
     yolo_root = paths.yolo_root
@@ -150,7 +145,7 @@ def cmd_mask_to_yolo(cfg: dict[str, Any]) -> dict[str, Any]:
 def cmd_train(cfg: dict[str, Any]) -> dict[str, Any]:
     from pipeline.train_yolov8 import train_yolov8
 
-    paths = task_paths_from_config(cfg)
+    paths = cfg["_task_paths"]
     train_cfg = cfg["train_yolov8"]
     data_yaml_cfg = train_cfg.get("data_yaml")
     data_yaml = resolve_repo_path(paths, data_yaml_cfg) if data_yaml_cfg else paths.yolo_root / "data.yaml"
@@ -162,7 +157,7 @@ def cmd_train(cfg: dict[str, Any]) -> dict[str, Any]:
 def cmd_export(cfg: dict[str, Any]) -> dict[str, Any]:
     from pipeline.export_onnx import export_to_onnx
 
-    paths = task_paths_from_config(cfg)
+    paths = cfg["_task_paths"]
     export_cfg = cfg["export_onnx"]
     weight_cfg = export_cfg.get("weight_path")
     train_name = export_cfg.get("train_name", cfg.get("train_yolov8", {}).get("name", f"train_{paths.task_id}"))
@@ -171,24 +166,22 @@ def cmd_export(cfg: dict[str, Any]) -> dict[str, Any]:
     return export_to_onnx(weight, export_cfg)
 
 
-def cmd_prompt_gui(cfg: dict[str, Any], cfg_path: Path) -> dict[str, Any]:
+def cmd_prompt_gui(cfg: dict[str, Any]) -> dict[str, Any]:
     from pipeline.prompt_gui import run_prompt_gui
 
-    _ = cfg
-    return run_prompt_gui(cfg_path)
+    return run_prompt_gui(cfg, cfg["_task_paths"], cfg["_state_path"])
 
 
-def cmd_yolo_review_gui(cfg: dict[str, Any], cfg_path: Path) -> dict[str, Any]:
+def cmd_yolo_review_gui(cfg: dict[str, Any]) -> dict[str, Any]:
     from pipeline.yolo_review_gui import run_yolo_review_gui
 
-    _ = cfg
-    return run_yolo_review_gui(cfg_path)
+    return run_yolo_review_gui(cfg, cfg["_task_paths"])
 
 
 def cmd_clear_yolo_labels(cfg: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
     from pipeline.yolo_label_tools import ClearYoloLabelsOptions, clear_yolo_labels
 
-    paths = task_paths_from_config(cfg)
+    paths = cfg["_task_paths"]
     options = ClearYoloLabelsOptions(
         all_labels=bool(args.all),
         class_id=args.class_id,
@@ -206,7 +199,7 @@ def cmd_clear_yolo_labels(cfg: dict[str, Any], args: argparse.Namespace) -> dict
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Video -> SAM2 -> YOLOv8 -> ONNX pipeline")
-    parser.add_argument("--config", default="Src/config.yaml", help="配置文件路径")
+    parser.add_argument("--task", default=None, help="任务名，对应 Src/tasks/<task>/")
     sub = parser.add_subparsers(dest="cmd", required=True)
     for c in [
         "prompt_gui",
@@ -219,6 +212,9 @@ def main() -> None:
         "run_all",
     ]:
         sub.add_parser(c)
+    init_parser = sub.add_parser("init_task")
+    init_parser.add_argument("--task", required=True, help="要创建的任务名")
+    init_parser.add_argument("--classes", nargs="+", required=True, help="任务类别列表")
     clear_parser = sub.add_parser("clear_yolo_labels")
     clear_parser.add_argument("--all", action="store_true", help="删除全部YOLO标注")
     clear_parser.add_argument("--class-id", type=int, default=None, help="只删除指定class id的标注")
@@ -227,8 +223,22 @@ def main() -> None:
     clear_parser.add_argument("--no-backup", action="store_true", help="不备份原始label文件")
     args = parser.parse_args()
 
-    cfg_path = Path(args.config).resolve()
-    cfg = load_config(cfg_path)
+    root = Path(__file__).resolve().parent.parent
+    if args.cmd == "init_task":
+        paths = init_task_files(root, args.task, list(args.classes))
+        print(f"created task config: {paths.task_config_file}")
+        print(f"created task state: {paths.state_file}")
+        print(f"asset dir: {paths.asset_root}")
+        return
+
+    task_id = args.task
+    if not task_id:
+        raise RuntimeError("除 init_task 外，其他命令都必须传 --task")
+
+    paths, cfg, state_cfg = load_task_bundle(root, task_id)
+    cfg["_task_paths"] = paths
+    cfg["_state_path"] = paths.state_file
+    cfg = sync_task_videos(cfg, state_cfg, paths.state_file)
 
     handlers = {
         "extract_frames": cmd_extract_frames,
@@ -240,10 +250,10 @@ def main() -> None:
 
     outputs: dict[str, Any] = {}
     if args.cmd == "prompt_gui":
-        out = cmd_prompt_gui(cfg, cfg_path)
+        out = cmd_prompt_gui(cfg)
         outputs[args.cmd] = out
     elif args.cmd == "yolo_review_gui":
-        out = cmd_yolo_review_gui(cfg, cfg_path)
+        out = cmd_yolo_review_gui(cfg)
         outputs[args.cmd] = out
     elif args.cmd == "clear_yolo_labels":
         out = cmd_clear_yolo_labels(cfg, args)
@@ -257,7 +267,7 @@ def main() -> None:
         out = handlers[args.cmd](cfg)
         outputs[args.cmd] = out
 
-    report_file = task_paths_from_config(cfg).report_file
+    report_file = paths.report_file
     ensure_dir(report_file.parent)
     dump_json(report_file, outputs)
     print(f"report: {report_file}")

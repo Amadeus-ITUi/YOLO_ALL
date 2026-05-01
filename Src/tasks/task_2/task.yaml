@@ -1,0 +1,9 @@
+classes:
+- food
+- tool
+- medicine
+- instrument
+train_yolov8:
+  name: train_task2
+export_onnx:
+  train_name: train_task2

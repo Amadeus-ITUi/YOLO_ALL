@@ -2,13 +2,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 
 @dataclass(frozen=True)
 class TaskPaths:
     root: Path
     task_id: str
+    config_root: Path
+    task_root: Path
+    base_config_file: Path
+    task_config_file: Path
+    state_file: Path
     asset_root: Path
     raw_frames_root: Path
     sam2_root: Path
@@ -25,29 +29,21 @@ def _repo_path(root: Path, path_value: str | Path) -> Path:
     return root / path
 
 
-def task_id_from_config(cfg: dict[str, Any]) -> str:
-    task_cfg = cfg.get("task", {})
-    task_id = task_cfg.get("id") if isinstance(task_cfg, dict) else None
-    return str(task_id or "task_1")
-
-
-def task_paths_from_config(cfg: dict[str, Any]) -> TaskPaths:
-    root = Path(cfg["_root"])
-    task_id = task_id_from_config(cfg)
-
-    extract_cfg = cfg.get("extract_frames", {})
-    sam2_cfg = cfg.get("sam2_label", {})
-    yolo_cfg = cfg.get("mask_to_yolo", {})
-    train_cfg = cfg.get("train_yolov8", {})
-
-    raw_frames_root = _repo_path(root, extract_cfg.get("output_root", f"Dataset/{task_id}/raw_frames"))
-    sam2_root = _repo_path(root, sam2_cfg.get("output_root", f"Dataset/{task_id}/annotations_sam2"))
-    yolo_root = _repo_path(root, yolo_cfg.get("output_root", f"Dataset/{task_id}/yolo"))
-    runs_root = _repo_path(root, train_cfg.get("project_dir", f"Runs/{task_id}"))
-
+def task_paths(root: Path, task_id: str) -> TaskPaths:
+    config_root = root / "Src" / "config"
+    task_root = root / "Src" / "tasks" / task_id
+    raw_frames_root = _repo_path(root, f"Dataset/{task_id}/raw_frames")
+    sam2_root = _repo_path(root, f"Dataset/{task_id}/annotations_sam2")
+    yolo_root = _repo_path(root, f"Dataset/{task_id}/yolo")
+    runs_root = _repo_path(root, f"Runs/{task_id}")
     return TaskPaths(
         root=root,
         task_id=task_id,
+        config_root=config_root,
+        task_root=task_root,
+        base_config_file=config_root / "base.yaml",
+        task_config_file=task_root / "task.yaml",
+        state_file=task_root / "state.yaml",
         asset_root=root / "Asset" / task_id,
         raw_frames_root=raw_frames_root,
         sam2_root=sam2_root,

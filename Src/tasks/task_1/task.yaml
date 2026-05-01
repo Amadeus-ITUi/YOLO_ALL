@@ -1,0 +1,11 @@
+classes:
+- food
+- tool
+- medicine
+- instrument
+train_yolov8:
+  epochs: 10
+  workers: 8
+  name: train_task1
+export_onnx:
+  train_name: train_task1

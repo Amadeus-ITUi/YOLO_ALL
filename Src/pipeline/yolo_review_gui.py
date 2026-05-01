@@ -6,8 +6,7 @@ from typing import Any
 
 import cv2
 
-from .task_paths import task_paths_from_config
-from .utils import load_yaml
+from .task_paths import TaskPaths
 
 
 @dataclass
@@ -27,14 +26,12 @@ class ImageItem:
 
 
 class YoloReviewGUI:
-    def __init__(self, config_path: Path):
-        self.config_path = config_path
-        self.cfg = load_yaml(config_path)
-        self.root = config_path.parent.parent
-        self.paths = task_paths_from_config({**self.cfg, "_root": self.root})
+    def __init__(self, cfg: dict[str, Any], paths: TaskPaths):
+        self.cfg = cfg
+        self.paths = paths
         self.classes: list[str] = list(self.cfg.get("classes", []))
         if not self.classes:
-            raise RuntimeError("config.yaml 缺少 classes")
+            raise RuntimeError("task.yaml 缺少 classes")
 
         self.yolo_root = self.paths.yolo_root
         self.items = self._load_items()
@@ -392,6 +389,6 @@ class YoloReviewGUI:
         }
 
 
-def run_yolo_review_gui(config_path: Path) -> dict[str, Any]:
-    gui = YoloReviewGUI(config_path)
+def run_yolo_review_gui(cfg: dict[str, Any], paths: TaskPaths) -> dict[str, Any]:
+    gui = YoloReviewGUI(cfg, paths)
     return gui.run()

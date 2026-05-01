@@ -1,0 +1,337 @@
+videos:
+- video_id: food_1
+  video_file: food_1.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 1
+    class_id: 0
+    kind: box
+    frame_index: 0
+    box:
+    - 851
+    - 252
+    - 1102
+    - 537
+- video_id: instrument_1
+  video_file: instrument_1.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 2
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 556
+    - 136
+    - 1278
+    - 893
+- video_id: instrument_2
+  video_file: instrument_2.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 3
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 670
+    - 147
+    - 1227
+    - 792
+- video_id: medicine_1
+  video_file: medicine_1.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 4
+    class_id: 2
+    kind: box
+    frame_index: 0
+    box:
+    - 733
+    - 342
+    - 936
+    - 570
+- video_id: mix_1
+  video_file: mix_1.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 5
+    class_id: 2
+    kind: box
+    frame_index: 0
+    box:
+    - 179
+    - 481
+    - 500
+    - 820
+  - instance_id: 6
+    class_id: 2
+    kind: box
+    frame_index: 0
+    box:
+    - 1279
+    - 163
+    - 1500
+    - 407
+  - instance_id: 7
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 977
+    - 151
+    - 1151
+    - 390
+  - instance_id: 8
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 1361
+    - 467
+    - 1720
+    - 812
+  - instance_id: 9
+    class_id: 0
+    kind: box
+    frame_index: 0
+    box:
+    - 373
+    - 131
+    - 601
+    - 375
+  - instance_id: 10
+    class_id: 0
+    kind: box
+    frame_index: 0
+    box:
+    - 978
+    - 471
+    - 1251
+    - 799
+  - instance_id: 11
+    class_id: 1
+    kind: box
+    frame_index: 0
+    box:
+    - 663
+    - 150
+    - 867
+    - 392
+  - instance_id: 12
+    class_id: 1
+    kind: box
+    frame_index: 0
+    box:
+    - 599
+    - 473
+    - 856
+    - 799
+- video_id: mix_2
+  video_file: mix_2.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 13
+    class_id: 1
+    kind: box
+    frame_index: 0
+    box:
+    - 869
+    - 378
+    - 1024
+    - 556
+  - instance_id: 14
+    class_id: 1
+    kind: box
+    frame_index: 0
+    box:
+    - 968
+    - 565
+    - 1158
+    - 796
+  - instance_id: 16
+    class_id: 2
+    kind: box
+    frame_index: 0
+    box:
+    - 1056
+    - 365
+    - 1226
+    - 535
+  - instance_id: 17
+    class_id: 2
+    kind: box
+    frame_index: 0
+    box:
+    - 306
+    - 584
+    - 534
+    - 834
+  - instance_id: 18
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 399
+    - 386
+    - 565
+    - 573
+  - instance_id: 19
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 659
+    - 576
+    - 860
+    - 820
+  - instance_id: 20
+    class_id: 0
+    kind: box
+    frame_index: 0
+    box:
+    - 665
+    - 382
+    - 808
+    - 559
+  - instance_id: 21
+    class_id: 0
+    kind: box
+    frame_index: 0
+    box:
+    - 1222
+    - 544
+    - 1447
+    - 784
+- video_id: tool_1
+  video_file: tool_1.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 22
+    class_id: 1
+    kind: box
+    frame_index: 0
+    box:
+    - 749
+    - 253
+    - 1009
+    - 558
+- video_id: food_2
+  video_file: food_2.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 23
+    class_id: 0
+    kind: box
+    frame_index: 0
+    box:
+    - 643
+    - 239
+    - 1083
+    - 706
+- video_id: food_3
+  video_file: food_3.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 24
+    class_id: 0
+    kind: box
+    frame_index: 0
+    box:
+    - 739
+    - 245
+    - 1094
+    - 631
+- video_id: instrument_3
+  video_file: instrument_3.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 25
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 588
+    - 224
+    - 1044
+    - 702
+- video_id: instrument_4
+  video_file: instrument_4.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 26
+    class_id: 3
+    kind: box
+    frame_index: 0
+    box:
+    - 791
+    - 266
+    - 1132
+    - 653
+- video_id: medicine_2
+  video_file: medicine_2.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 27
+    class_id: 2
+    kind: box
+    frame_index: 0
+    box:
+    - 568
+    - 225
+    - 1049
+    - 736
+- video_id: medicine_3
+  video_file: medicine_3.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 28
+    class_id: 2
+    kind: box
+    frame_index: 0
+    box:
+    - 617
+    - 233
+    - 1059
+    - 758
+- video_id: tool_2
+  video_file: tool_2.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 29
+    class_id: 1
+    kind: box
+    frame_index: 0
+    box:
+    - 748
+    - 115
+    - 1218
+    - 627
+- video_id: tool_3
+  video_file: tool_3.mp4
+  start_sec: 0
+  end_sec: null
+  prompts:
+  - instance_id: 30
+    class_id: 1
+    kind: box
+    frame_index: 0
+    box:
+    - 705
+    - 351
+    - 1048
+    - 771

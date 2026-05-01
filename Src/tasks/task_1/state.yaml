@@ -1,0 +1,21 @@
+videos:
+- video_id: food
+  video_file: food.mp4
+  start_sec: 0
+  end_sec: null
+  prompts: []
+- video_id: instrument
+  video_file: instrument.mp4
+  start_sec: 0
+  end_sec: null
+  prompts: []
+- video_id: medicine
+  video_file: medicine.mp4
+  start_sec: 0
+  end_sec: null
+  prompts: []
+- video_id: tool
+  video_file: tool.mp4
+  start_sec: 0
+  end_sec: null
+  prompts: []

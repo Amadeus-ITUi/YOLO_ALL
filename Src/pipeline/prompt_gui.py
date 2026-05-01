@@ -6,8 +6,8 @@ from typing import Any
 
 import cv2
 
-from .task_paths import resolve_task_video_path, task_paths_from_config
-from .utils import dump_yaml, load_yaml
+from .task_paths import TaskPaths, resolve_task_video_path
+from .utils import dump_yaml
 
 
 @dataclass
@@ -22,19 +22,18 @@ class BoxAnn:
 
 
 class PromptGUI:
-    def __init__(self, config_path: Path):
-        self.config_path = config_path
-        self.cfg = load_yaml(config_path)
-        self.root = config_path.parent.parent
-        self.paths = task_paths_from_config({**self.cfg, "_root": self.root})
+    def __init__(self, cfg: dict[str, Any], paths: TaskPaths, state_path: Path):
+        self.cfg = cfg
+        self.paths = paths
+        self.state_path = state_path
 
         self.classes: list[str] = list(self.cfg.get("classes", []))
         if not self.classes:
-            raise RuntimeError("config.yaml 缺少 classes")
+            raise RuntimeError("task.yaml 缺少 classes")
 
         self.videos: list[dict[str, Any]] = list(self.cfg.get("videos", []))
         if not self.videos:
-            raise RuntimeError("config.yaml 缺少 videos")
+            raise RuntimeError("state.yaml 缺少 videos")
 
         self.current_video_idx = 0
         self.current_frame_idx = 0
@@ -211,9 +210,7 @@ class PromptGUI:
             out_v["prompts"] = prompts
             videos_out.append(out_v)
 
-        out_cfg = dict(self.cfg)
-        out_cfg["videos"] = videos_out
-        dump_yaml(self.config_path, out_cfg)
+        dump_yaml(self.state_path, {"videos": videos_out})
 
     def run(self) -> dict[str, Any]:
         self._open_current_video()
@@ -270,12 +267,12 @@ class PromptGUI:
             per_video[vid] = n
             total += n
         return {
-            "config": str(self.config_path),
+            "state_file": str(self.state_path),
             "total_prompts": total,
             "per_video_prompts": per_video,
         }
 
 
-def run_prompt_gui(config_path: Path) -> dict[str, Any]:
-    gui = PromptGUI(config_path)
+def run_prompt_gui(cfg: dict[str, Any], paths: TaskPaths, state_path: Path) -> dict[str, Any]:
+    gui = PromptGUI(cfg, paths, state_path)
     return gui.run()
