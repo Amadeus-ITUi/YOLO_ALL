@@ -173,13 +173,13 @@ ONNX：
 
 ```bash
 python Src/pipeline.py --config Src/config.yaml export_onnx
-python3 Src/camera_infer.py --model Runs/task_1/train_task1/weights/best.onnx --mode onnx
+python3 Src/camera_infer.py --model Runs/task_2/train_task2/weights/best.onnx --mode onnx
 ```
 
-不写 `--mode` 时会按模型后缀自动判断。摄像头、分辨率、帧率、曝光、白平衡等参数也可以命令行覆盖，例如：
+`.pt` 要配 `--mode yolo`，`.onnx` 要配 `--mode onnx`。不写 `--mode` 时会按模型后缀自动判断。摄像头、分辨率、帧率、曝光、白平衡等参数也可以命令行覆盖，例如：
 
 ```bash
-python3 Src/camera_infer.py --model Runs/task_1/train_task1/weights/best.pt --device /dev/video2 --width 1920 --height 1080 --fps 30 --conf 0.25
+python3 Src/camera_infer.py --model Runs/task_2/train_task2/weights/best.pt --device /dev/video2 --width 1920 --height 1080 --fps 30 --conf 0.6
 ```
 
 也可以直接修改 `Src/camera_infer.py` 顶部的 `DEFAULT_CONFIG` 作为默认值。

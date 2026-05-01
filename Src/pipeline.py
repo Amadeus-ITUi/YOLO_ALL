@@ -17,7 +17,23 @@ from pipeline.utils import dump_json, dump_yaml, ensure_dir, load_yaml
 
 def sync_task_videos(cfg: dict[str, Any], config_path: Path) -> dict[str, Any]:
     paths = task_paths_from_config(cfg)
-    existing_videos = list(cfg.get("videos", []))
+    raw_existing_videos = list(cfg.get("videos", []))
+    existing_videos = []
+    removed = []
+
+    for video_cfg in raw_existing_videos:
+        video_file = str(video_cfg.get("video_file", ""))
+        video_path = resolve_task_video_path(paths, video_file)
+        path_obj = Path(video_file)
+
+        # Bare filenames are treated as files under the current task's Asset/<task.id>/.
+        # If they no longer exist after switching task.id, drop the stale entry automatically.
+        if not video_path.exists() and not path_obj.is_absolute() and len(path_obj.parts) == 1:
+            removed.append(str(video_cfg.get("video_id", video_file)))
+            continue
+
+        existing_videos.append(video_cfg)
+
     existing_files = {str(v.get("video_file", "")) for v in existing_videos}
     existing_ids = {str(v.get("video_id", "")) for v in existing_videos}
 
@@ -46,9 +62,11 @@ def sync_task_videos(cfg: dict[str, Any], config_path: Path) -> dict[str, Any]:
         existing_ids.add(video_id)
         added.append(video_id)
 
-    if added:
+    if added or removed:
         cfg["videos"] = existing_videos
         dump_yaml(config_path, {k: v for k, v in cfg.items() if k != "_root"})
+        if removed:
+            print(f"[sync_task_videos] removed stale: {', '.join(removed)}")
         print(f"[sync_task_videos] added: {', '.join(added)}")
     return cfg
 

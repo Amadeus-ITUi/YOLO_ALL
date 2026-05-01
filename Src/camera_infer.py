@@ -190,9 +190,13 @@ def resolve_model_path(model_path: str) -> Path:
 
 
 def resolve_mode(model_path: Path, mode: str) -> str:
+    suffix = model_path.suffix.lower()
+    if mode == "onnx" and suffix != ".onnx":
+        raise RuntimeError(f"--mode onnx 需要 .onnx 模型文件，当前是: {model_path}")
+    if mode == "yolo" and suffix == ".onnx":
+        raise RuntimeError(f"--mode yolo 需要 .pt 模型文件，当前是: {model_path}")
     if mode != "auto":
         return mode
-    suffix = model_path.suffix.lower()
     if suffix == ".onnx":
         return "onnx"
     return "yolo"
@@ -364,8 +368,12 @@ def build_detector(model_path: Path, cfg: dict[str, Any]):
 
 def main() -> None:
     cfg = build_config(parse_args())
-    model_path = resolve_model_path(str(cfg["model"]))
-    detector, mode = build_detector(model_path, cfg)
+    try:
+        model_path = resolve_model_path(str(cfg["model"]))
+        detector, mode = build_detector(model_path, cfg)
+    except (FileNotFoundError, RuntimeError) as e:
+        print(f"错误: {e}")
+        return
 
     configure_camera(cfg)
     cap = cv2.VideoCapture(video_index_from_device(cfg["device"]), cv2.CAP_V4L2)

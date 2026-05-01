@@ -1,235 +1,67 @@
 task:
-  id: task_2
+  id: task_3
 classes:
-- food
-- tool
-- medicine
-- instrument
+- circle
+- triangle
+- rectangle
+- five
 videos:
-- video_id: food_1
-  video_file: food_1.mp4
-  start_sec: 0
-  end_sec: null
-  prompts:
-  - instance_id: 1
-    class_id: 0
-    kind: box
-    frame_index: 0
-    box:
-    - 850
-    - 257
-    - 1103
-    - 536
-- video_id: tool_1
-  video_file: tool_1.mp4
+- video_id: circle
+  video_file: circle.mp4
   start_sec: 0
   end_sec: null
   prompts:
   - instance_id: 2
-    class_id: 1
+    class_id: 0
     kind: box
     frame_index: 0
     box:
-    - 742
-    - 259
-    - 1014
-    - 559
-- video_id: medicine_1
-  video_file: medicine_1.mp4
+    - 273
+    - 97
+    - 886
+    - 503
+- video_id: five_1
+  video_file: five_1.mp4
   start_sec: 0
   end_sec: null
   prompts:
-  - instance_id: 4
-    class_id: 2
+  - instance_id: 3
+    class_id: 3
     kind: box
     frame_index: 0
     box:
-    - 739
-    - 345
-    - 934
-    - 572
-- video_id: instrument_1
-  video_file: instrument_1.mp4
+    - 322
+    - 253
+    - 759
+    - 533
+- video_id: rect_1
+  video_file: rect_1.mp4
   start_sec: 0
   end_sec: null
   prompts:
   - instance_id: 5
-    class_id: 3
+    class_id: 2
     kind: box
     frame_index: 0
     box:
-    - 567
-    - 132
-    - 1263
-    - 895
-- video_id: instrument_2
-  video_file: instrument_2.mp4
+    - 337
+    - 164
+    - 744
+    - 422
+- video_id: tri_1
+  video_file: tri_1.mp4
   start_sec: 0
   end_sec: null
   prompts:
   - instance_id: 7
-    class_id: 3
-    kind: box
-    frame_index: 0
-    box:
-    - 679
-    - 167
-    - 1222
-    - 785
-- video_id: mix_1
-  video_file: mix_1.mp4
-  start_sec: 0
-  end_sec: null
-  prompts:
-  - instance_id: 8
-    class_id: 0
-    kind: box
-    frame_index: 0
-    box:
-    - 370
-    - 138
-    - 602
-    - 372
-  - instance_id: 9
-    class_id: 0
-    kind: box
-    frame_index: 0
-    box:
-    - 982
-    - 477
-    - 1251
-    - 796
-  - instance_id: 10
     class_id: 1
     kind: box
     frame_index: 0
     box:
-    - 663
-    - 158
-    - 862
-    - 391
-  - instance_id: 13
-    class_id: 1
-    kind: box
-    frame_index: 0
-    box:
-    - 602
-    - 471
-    - 849
-    - 796
-  - instance_id: 15
-    class_id: 2
-    kind: box
-    frame_index: 0
-    box:
-    - 174
-    - 490
-    - 502
-    - 817
-  - instance_id: 16
-    class_id: 2
-    kind: box
-    frame_index: 0
-    box:
-    - 1277
-    - 171
-    - 1503
-    - 407
-  - instance_id: 18
-    class_id: 3
-    kind: box
-    frame_index: 0
-    box:
-    - 973
-    - 158
-    - 1151
-    - 390
-  - instance_id: 20
-    class_id: 3
-    kind: box
-    frame_index: 0
-    box:
-    - 1374
-    - 479
-    - 1715
-    - 816
-- video_id: mix_2
-  video_file: mix_2.mp4
-  start_sec: 0
-  end_sec: null
-  prompts:
-  - instance_id: 21
-    class_id: 0
-    kind: box
-    frame_index: 0
-    box:
-    - 662
-    - 387
-    - 808
-    - 560
-  - instance_id: 22
-    class_id: 0
-    kind: box
-    frame_index: 0
-    box:
-    - 1217
-    - 554
-    - 1446
-    - 785
-  - instance_id: 23
-    class_id: 1
-    kind: box
-    frame_index: 0
-    box:
-    - 873
+    - 436
+    - 243
+    - 630
     - 384
-    - 1025
-    - 555
-  - instance_id: 24
-    class_id: 1
-    kind: box
-    frame_index: 0
-    box:
-    - 964
-    - 567
-    - 1162
-    - 798
-  - instance_id: 25
-    class_id: 2
-    kind: box
-    frame_index: 0
-    box:
-    - 1060
-    - 365
-    - 1225
-    - 535
-  - instance_id: 27
-    class_id: 2
-    kind: box
-    frame_index: 0
-    box:
-    - 311
-    - 588
-    - 533
-    - 833
-  - instance_id: 28
-    class_id: 3
-    kind: box
-    frame_index: 0
-    box:
-    - 395
-    - 389
-    - 568
-    - 567
-  - instance_id: 29
-    class_id: 3
-    kind: box
-    frame_index: 0
-    box:
-    - 666
-    - 579
-    - 862
-    - 817
 extract_frames:
   fps: 4
   resize_width: null
@@ -248,7 +80,7 @@ mask_to_yolo:
   val_ratio: 0.2
   image_mode: hardlink
 train_yolov8:
-  train_mode: resume
+  train_mode: fresh
   model: yolov8n.pt
   epochs: 20
   imgsz: 640
